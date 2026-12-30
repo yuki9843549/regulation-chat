@@ -21,7 +21,7 @@ def app(monkeypatch):
     import streamlit as st
     from rag.answer import Answerer
     st.cache_resource.clear()
-    monkeypatch.setattr(Answerer, "load", classmethod(lambda cls: None))
+    monkeypatch.setattr(Answerer, "load", classmethod(lambda cls, key="": None))
     monkeypatch.setattr(SearchEngine, "load",
                         classmethod(lambda cls: WordOnly(parse_folder(DOCS))))
     at = AppTest.from_file(APP, default_timeout=30).run()

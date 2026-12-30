@@ -121,7 +121,7 @@ def app(server, monkeypatch):
 
     st.cache_resource.clear()
     monkeypatch.setattr(SearchEngine, "load", classmethod(lambda c: WordOnly(parse_folder(DOCS))))
-    monkeypatch.setattr(Answerer, "load", classmethod(lambda c: c("k", base_url=server.url)))
+    monkeypatch.setattr(Answerer, "load", classmethod(lambda c, key="": c("k", base_url=server.url)))
     at = AppTest.from_file(APP, default_timeout=30).run()
     assert not at.exception
     return at
@@ -173,3 +173,21 @@ def test_broken_settings_are_explained(tmp_path, monkeypatch):
     assert "abc" not in str(e.value)
     f.write_text('GEMINI_API_KEY = "abc"', encoding="utf-8")
     assert m.load_setting("GEMINI_API_KEY") == "abc"
+
+
+def test_key_added_later_takes_effect(server, monkeypatch):
+    """公開中にキーを設定したら、再起動しなくてもAIの回答が使える。"""
+    import streamlit as st
+    from streamlit.testing.v1 import AppTest
+    import rag.answer as m
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr(m, "ROOT", Path("/no-such-folder"))
+    st.cache_resource.clear()
+    monkeypatch.setattr(SearchEngine, "load", classmethod(lambda c: SearchEngine(parse_folder(DOCS))))
+    at = AppTest.from_file(APP, default_timeout=30)
+    at.secrets["OTHER"] = "x"
+    at.run()
+    assert not at.exception and len(at.sidebar.radio) == 0
+    at.secrets["GEMINI_API_KEY"] = "abc"
+    at.run()
+    assert not at.exception and len(at.sidebar.radio) == 1

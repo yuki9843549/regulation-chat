@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import streamlit as st
 
-from rag.answer import CONTEXT, Answerer, AnswerError
+from rag.answer import CONTEXT, Answerer, AnswerError, load_setting
 from rag.page_image import render
 from rag.search import DOCS, SearchEngine
 
@@ -29,9 +29,18 @@ def load_engine():
     return SearchEngine.load()
 
 
+def api_key():
+    """Streamlitの設定（Secrets）からキーを読む。設定がなければ空にする。"""
+    try:
+        return str(st.secrets.get("GEMINI_API_KEY", "")).strip()
+    except FileNotFoundError:
+        return load_setting("GEMINI_API_KEY")
+
+
 @st.cache_resource(show_spinner=False)
-def load_answerer():
-    return Answerer.load()
+def load_answerer(key):
+    # キーごとに覚えるので、公開中にキーを入れたり替えたりしても反映される
+    return Answerer.load(key)
 
 
 class Counter:
@@ -149,7 +158,7 @@ def reply(question, docs, use_ai):
     return turn
 
 
-engine, answerer = load_engine(), load_answerer()
+engine, answerer = load_engine(), load_answerer(api_key())
 history = st.session_state.setdefault("history", [])
 st.session_state.setdefault("used", 0)
 names = list(dict.fromkeys(a.doc for a in engine.articles))
@@ -173,7 +182,8 @@ with st.sidebar:
                + ("質問は、答えを作るためにGoogleのGemini APIへ送られます。" if answerer else ""))
 
 st.header("社内規程チャット")
-st.caption("株式会社ツムギノ設備（架空の会社）の規程について、普段の言葉で質問できます。")
+st.caption("株式会社ツムギノ設備（架空の会社）の規程について、普段の言葉で質問できます。"
+           "「～したらどうすればいい？」のように、質問の形で書くと見つかりやすくなります。")
 
 question = st.chat_input("例：出張の日当はいくらですか？", max_chars=200, disabled=not docs)
 if not docs:

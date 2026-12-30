@@ -139,9 +139,9 @@ class Answerer:
             retry_options=types.HttpRetryOptions(attempts=3, initial_delay=2)))
 
     @classmethod
-    def load(cls):
+    def load(cls, key: str = ""):
         """APIキーが設定されていなければ None を返す。"""
-        key = load_setting("GEMINI_API_KEY")
+        key = key or load_setting("GEMINI_API_KEY")
         return cls(key, load_setting("GEMINI_MODEL", DEFAULT_MODEL)) if key else None
 
     def _ask(self, rules: str, schema: dict, prompt: str) -> dict:
